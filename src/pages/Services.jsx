@@ -1,132 +1,174 @@
-import { CheckCircle, Beaker, TestTube, BarChart3, Microscope, Dna, Building2, MessageCircle } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { serviceIcon } from '../lib/serviceIcons'
+import { CheckCircle, MessageCircle } from 'lucide-react'
+import { supabase } from '../lib/supabase'
+import { useSiteData, whatsappLink } from '../lib/siteData'
 import { useLanguage } from '../contexts/useLanguage'
 import servicesPicture from '../assits/services.png?format=avif;webp&width=480;768;1024;1440&as=picture'
 
+const FALLBACK_SERVICES = [
+  {
+    title_ar: 'الخامات الدوائية (APIs)',
+    title_en: 'Pharmaceutical APIs',
+    desc_ar: 'نوفر خامات ذات منشأ أوروبي معتمد مع مطابقة تامة لمعايير التصنيع الجيد (GMP)، مما يضمن جودة فائقة للصناعات الدوائية.',
+    desc_en: 'We provide European-origin certified raw materials with full GMP compliance, ensuring exceptional quality for pharmaceutical industries.',
+    features_ar: [
+      'منشأ أوروبي معتمد',
+      'مطابقة لمعايير GMP',
+      'جودة صفرية الأخطاء',
+      'شهادات تحليل معتمدة'
+    ],
+    features_en: [
+      'European-origin certified',
+      'GMP standards compliance',
+      'Zero-error quality',
+      'Certified analysis certificates'
+    ],
+    icon: 'Beaker'
+  },
+  {
+    title_ar: 'محاليل HPLC والكروماتوغرافيا',
+    title_en: 'HPLC & Chromatography Solutions',
+    desc_ar: 'مذيبات ومحاليل عالية النقاء تضمن أداءً مثالياً لأجهزة التحليل الدقيق وتمنع تداخل الشوائب.',
+    desc_en: 'High-purity solvents and solutions ensure optimal performance for precise analytical instruments and prevent impurity interference.',
+    features_ar: [
+      'نقاء فائق 99.9%',
+      'منع تداخل الشوائب',
+      'أداء مثالي للأجهزة',
+      'توفير بكميات مختلفة'
+    ],
+    features_en: [
+      'Ultra-high purity 99.9%',
+      'Prevents impurity interference',
+      'Optimal device performance',
+      'Available in various quantities'
+    ],
+    icon: 'TestTube'
+  },
+  {
+    title_ar: 'المحاليل المرجعية والمعايرة',
+    title_en: 'Reference & Calibration Solutions',
+    desc_ar: 'معايير قياسية معتمدة ضرورية لضبط الجودة وضمان "التوافق المعياري" للتحاليل المخبرية.',
+    desc_en: 'Certified reference standards essential for quality control and ensuring "regulatory compliance" for laboratory analyses.',
+    features_ar: [
+      'معايير ISO معتمدة',
+      'شهادات التتبع',
+      'دقة عالية في القياس',
+      'صلاحية طويلة الأمد'
+    ],
+    features_en: [
+      'ISO certified standards',
+      'Traceability certificates',
+      'High measurement accuracy',
+      'Long-term validity'
+    ],
+    icon: 'BarChart3'
+  },
+  {
+    title_ar: 'كيماويات المعامل فائقة النقاء',
+    title_en: 'Ultra-Pure Laboratory Chemicals',
+    desc_ar: 'تشكيلة واسعة من الكيماويات التحليلية والبحثية تدعم كافة التطبيقات من البحث الأساسي إلى التطوير الصناعي.',
+    desc_en: 'A wide range of analytical and research chemicals supporting all applications from basic research to industrial development.',
+    features_ar: [
+      'نقاء 99.99%',
+      'تشكيلة واسعة',
+      'للبحث والتطوير',
+      'تغليف آمن'
+    ],
+    features_en: [
+      '99.99% purity',
+      'Wide selection',
+      'For research & development',
+      'Secure packaging'
+    ],
+    icon: 'Microscope'
+  },
+  {
+    title_ar: 'البيولوجيا الجزيئية والنانو',
+    title_en: 'Molecular Biology & Nanotechnology',
+    desc_ar: 'تشمل أطقم الـ PCR ومستلزمات تكنولوجيا النانو لدعم البحث العلمي السيادي.',
+    desc_en: 'Including PCR kits and nanotechnology supplies to support sovereign scientific research.',
+    features_ar: [
+      'أطقم PCR متقدمة',
+      'تكنولوجيا النانو',
+      'دعم البحث السيادي',
+      'تدريب فني شامل'
+    ],
+    features_en: [
+      'Advanced PCR kits',
+      'Nanotechnology',
+      'Sovereign research support',
+      'Comprehensive technical training'
+    ],
+    icon: 'Dna'
+  },
+  {
+    title_ar: 'تجهيزات المختبرات الشاملة',
+    title_en: 'Comprehensive Laboratory Setup',
+    desc_ar: 'حلول تسليم المفتاح لتجهيز المختبرات بأحدث المعدات مع دعم فني متكامل يضمن الكفاءة التشغيلية.',
+    desc_en: 'Turnkey solutions for equipping laboratories with the latest equipment and integrated technical support ensuring operational efficiency.',
+    features_ar: [
+      'تسليم المفتاح',
+      'أحدث المعدات',
+      'دعم فني متكامل',
+      'ضمان الجودة'
+    ],
+    features_en: [
+      'Turnkey delivery',
+      'Latest equipment',
+      'Integrated technical support',
+      'Quality assurance'
+    ],
+    icon: 'Building2'
+  }
+]
+
 export default function Services() {
   const { t, dir, language } = useLanguage()
-  const services = [
-    {
-      title_ar: 'الخامات الدوائية (APIs)',
-      title_en: 'Pharmaceutical APIs',
-      desc_ar: 'نوفر خامات ذات منشأ أوروبي معتمد مع مطابقة تامة لمعايير التصنيع الجيد (GMP)، مما يضمن جودة فائقة للصناعات الدوائية.',
-      desc_en: 'We provide European-origin certified raw materials with full GMP compliance, ensuring exceptional quality for pharmaceutical industries.',
-      features_ar: [
-        'منشأ أوروبي معتمد',
-        'مطابقة لمعايير GMP',
-        'جودة صفرية الأخطاء',
-        'شهادات تحليل معتمدة'
-      ],
-      features_en: [
-        'European-origin certified',
-        'GMP standards compliance',
-        'Zero-error quality',
-        'Certified analysis certificates'
-      ],
-      icon: Beaker
-    },
-    {
-      title_ar: 'محاليل HPLC والكروماتوغرافيا',
-      title_en: 'HPLC & Chromatography Solutions',
-      desc_ar: 'مذيبات ومحاليل عالية النقاء تضمن أداءً مثالياً لأجهزة التحليل الدقيق وتمنع تداخل الشوائب.',
-      desc_en: 'High-purity solvents and solutions ensure optimal performance for precise analytical instruments and prevent impurity interference.',
-      features_ar: [
-        'نقاء فائق 99.9%',
-        'منع تداخل الشوائب',
-        'أداء مثالي للأجهزة',
-        'توفير بكميات مختلفة'
-      ],
-      features_en: [
-        'Ultra-high purity 99.9%',
-        'Prevents impurity interference',
-        'Optimal device performance',
-        'Available in various quantities'
-      ],
-      icon: TestTube
-    },
-    {
-      title_ar: 'المحاليل المرجعية والمعايرة',
-      title_en: 'Reference & Calibration Solutions',
-      desc_ar: 'معايير قياسية معتمدة ضرورية لضبط الجودة وضمان "التوافق المعياري" للتحاليل المخبرية.',
-      desc_en: 'Certified reference standards essential for quality control and ensuring "regulatory compliance" for laboratory analyses.',
-      features_ar: [
-        'معايير ISO معتمدة',
-        'شهادات التتبع',
-        'دقة عالية في القياس',
-        'صلاحية طويلة الأمد'
-      ],
-      features_en: [
-        'ISO certified standards',
-        'Traceability certificates',
-        'High measurement accuracy',
-        'Long-term validity'
-      ],
-      icon: BarChart3
-    },
-    {
-      title_ar: 'كيماويات المعامل فائقة النقاء',
-      title_en: 'Ultra-Pure Laboratory Chemicals',
-      desc_ar: 'تشكيلة واسعة من الكيماويات التحليلية والبحثية تدعم كافة التطبيقات من البحث الأساسي إلى التطوير الصناعي.',
-      desc_en: 'A wide range of analytical and research chemicals supporting all applications from basic research to industrial development.',
-      features_ar: [
-        'نقاء 99.99%',
-        'تشكيلة واسعة',
-        'للبحث والتطوير',
-        'تغليف آمن'
-      ],
-      features_en: [
-        '99.99% purity',
-        'Wide selection',
-        'For research & development',
-        'Secure packaging'
-      ],
-      icon: Microscope
-    },
-    {
-      title_ar: 'البيولوجيا الجزيئية والنانو',
-      title_en: 'Molecular Biology & Nanotechnology',
-      desc_ar: 'تشمل أطقم الـ PCR ومستلزمات تكنولوجيا النانو لدعم البحث العلمي السيادي.',
-      desc_en: 'Including PCR kits and nanotechnology supplies to support sovereign scientific research.',
-      features_ar: [
-        'أطقم PCR متقدمة',
-        'تكنولوجيا النانو',
-        'دعم البحث السيادي',
-        'تدريب فني شامل'
-      ],
-      features_en: [
-        'Advanced PCR kits',
-        'Nanotechnology',
-        'Sovereign research support',
-        'Comprehensive technical training'
-      ],
-      icon: Dna
-    },
-    {
-      title_ar: 'تجهيزات المختبرات الشاملة',
-      title_en: 'Comprehensive Laboratory Setup',
-      desc_ar: 'حلول تسليم المفتاح لتجهيز المختبرات بأحدث المعدات مع دعم فني متكامل يضمن الكفاءة التشغيلية.',
-      desc_en: 'Turnkey solutions for equipping laboratories with the latest equipment and integrated technical support ensuring operational efficiency.',
-      features_ar: [
-        'تسليم المفتاح',
-        'أحدث المعدات',
-        'دعم فني متكامل',
-        'ضمان الجودة'
-      ],
-      features_en: [
-        'Turnkey delivery',
-        'Latest equipment',
-        'Integrated technical support',
-        'Quality assurance'
-      ],
-      icon: Building2
+  const { settings } = useSiteData()
+  const [dbServices, setDbServices] = useState(null)
+
+  useEffect(() => {
+    let cancelled = false
+    ;(async () => {
+      if (!supabase) return
+      const { data, error } = await supabase
+        .from('services')
+        .select('*')
+        .eq('is_active', true)
+        .order('sort_order', { ascending: true })
+        .order('id', { ascending: true })
+      if (!cancelled && !error && Array.isArray(data) && data.length > 0) {
+        setDbServices(
+          data.map((r) => ({
+            id: r.id,
+            title_ar: r.title_ar || r.title_en,
+            title_en: r.title_en || r.title_ar,
+            desc_ar: r.description_ar || r.description_en || '',
+            desc_en: r.description_en || r.description_ar || '',
+            features_ar: Array.isArray(r.features_ar) && r.features_ar.length ? r.features_ar : r.features_en || [],
+            features_en: Array.isArray(r.features_en) && r.features_en.length ? r.features_en : r.features_ar || [],
+            icon: r.icon,
+            image_url: r.image_url,
+            has_details: !!(r.details_ar || r.details_en),
+          }))
+        )
+      }
+    })()
+    return () => {
+      cancelled = true
     }
-  ]
+  }, [])
+
+  const services = dbServices || FALLBACK_SERVICES
 
   const handleServiceOrder = (serviceTitle) => {
     const message = language === 'ar' 
       ? `مرحباً، أود طلب الخدمة: ${serviceTitle}`
       : `Hello, I would like to order the service: ${serviceTitle}`
     
-    window.open(`https://wa.me/201104620984?text=${encodeURIComponent(message)}`, '_blank')
+    window.open(whatsappLink(settings, message), '_blank')
   }
 
   const handleCustomService = () => {
@@ -134,7 +176,7 @@ export default function Services() {
       ? `مرحباً، أحتاج إلى خدمة مخصصة. هل يمكنكم المساعدة؟`
       : `Hello, I need a custom service. Can you help?`
     
-    window.open(`https://wa.me/201104620984?text=${encodeURIComponent(message)}`, '_blank')
+    window.open(whatsappLink(settings, message), '_blank')
   }
 
   return (
@@ -188,16 +230,30 @@ export default function Services() {
 
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
           {services.map((service, i) => {
-            const IconComponent = service.icon
+            const IconComponent = serviceIcon(service.icon)
             return (
-              <div key={i} className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden hover:shadow-lg transition group">
+              <div key={service.id || i} className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden hover:shadow-lg transition group">
+                {service.image_url ? (
+                  <img
+                    src={service.image_url}
+                    alt={language === 'ar' ? service.title_ar : service.title_en}
+                    className="w-full h-44 object-cover"
+                    loading="lazy"
+                  />
+                ) : null}
                 <div className="p-6">
                   <div className="flex items-center gap-4 mb-4">
                     <div className="text-emerald-600 dark:text-emerald-400">
                       <IconComponent className="h-8 w-8" />
                     </div>
                       <h3 className="text-xl font-semibold text-slate-900 dark:text-white">
-                      {language === 'ar' ? service.title_ar : service.title_en}
+                      {service.id && service.has_details ? (
+                        <Link to={`/services/${service.id}`} className="hover:text-emerald-600 transition">
+                          {language === 'ar' ? service.title_ar : service.title_en}
+                        </Link>
+                      ) : (
+                        language === 'ar' ? service.title_ar : service.title_en
+                      )}
                     </h3>
                   </div>
                   <p className="text-slate-600 dark:text-slate-400 mb-6 leading-relaxed">

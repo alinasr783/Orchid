@@ -1,11 +1,15 @@
 import { useState } from 'react'
-import { Phone, Mail, MapPin, Clock, MessageCircle, Facebook } from 'lucide-react'
+import { Phone, Mail, MapPin, Clock, MessageCircle } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useLanguage } from '../contexts/useLanguage'
+import { useSiteData, localized, whatsappLink } from '../lib/siteData'
+import SocialIcon from '../components/SocialIcon'
+import { BUTTON_COLORS } from '../lib/socialStyles'
 import contactPicture from '../assits/contact.png?format=avif;webp&width=480;768;1024;1440&as=picture'
 
 export default function Contact() {
-  const { t, dir } = useLanguage()
+  const { t, dir, language } = useLanguage()
+  const { settings, socialLinks } = useSiteData()
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -30,8 +34,7 @@ export default function Contact() {
         ? `رسالة جديدة من ${formData.name}\nالموضوع: ${formData.subject}\nالرسالة: ${formData.message}`
         : `New message from ${formData.name}\nSubject: ${formData.subject}\nMessage: ${formData.message}`
       
-      const phone = '201104620984'
-      const whatsappUrl = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`
+      const whatsappUrl = whatsappLink(settings, message)
       if (supabase) {
         const { error } = await supabase
           .from('contacts')
@@ -62,11 +65,8 @@ export default function Contact() {
   }
 
   const openWhatsApp = () => {
-    const message = dir === 'ar' 
-      ? 'مرحباً، أود الاستفسار عن خدماتكم'
-      : 'Hello, I would like to inquire about your services'
-    const phone = '201104620984'
-    const url = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`
+    const message = localized(settings, 'whatsapp_message', language)
+    const url = whatsappLink(settings, message)
     window.open(url, '_blank')
   }
 
@@ -133,9 +133,9 @@ export default function Contact() {
                   </div>
                   <div>
                     <h3 className="font-semibold text-slate-900 dark:text-white mb-1">{t('phone')}</h3>
-                    <p className="text-slate-600 dark:text-slate-400">01104620984</p>
+                    <p className="text-slate-600 dark:text-slate-400" dir="ltr">{settings.phone}</p>
                     <p className="text-sm text-slate-500 dark:text-slate-500">
-                      {dir === 'ar' ? 'متاح من 9 صباحاً حتى 5 مساءً' : 'Available from 9 AM to 5 PM'}
+                      {localized(settings, 'phone_note', language)}
                     </p>
                   </div>
                 </div>
@@ -146,9 +146,9 @@ export default function Contact() {
                   </div>
                   <div>
                     <h3 className="font-semibold text-slate-900 dark:text-white mb-1">{t('email')}</h3>
-                    <p className="text-slate-600 dark:text-slate-400">sales@orchidchemi.com</p>
+                    <p className="text-slate-600 dark:text-slate-400 break-all">{settings.email}</p>
                     <p className="text-sm text-slate-500 dark:text-slate-500">
-                      {dir === 'ar' ? 'نرد خلال 24 ساعة' : 'Response within 24 hours'}
+                      {localized(settings, 'email_note', language)}
                     </p>
                   </div>
                 </div>
@@ -160,11 +160,16 @@ export default function Contact() {
                   <div>
                     <h3 className="font-semibold text-slate-900 dark:text-white mb-1">{t('address')}</h3>
                     <p className="text-slate-600 dark:text-slate-400">
-                      {dir === 'ar' ? '1 شارع الجوت، أمام محطة مترو كلية الزراعة' : '1 El-Gout Street, In front of Agriculture College Metro Station'}
+                      {localized(settings, 'address', language)}
                     </p>
                     <p className="text-sm text-slate-500 dark:text-slate-500">
-                      {dir === 'ar' ? 'جامعة عين شمس، القاهرة' : 'Ain Shams University, Cairo'}
+                      {localized(settings, 'address_line2', language)}
                     </p>
+                    {settings.map_url ? (
+                      <a href={settings.map_url} target="_blank" rel="noopener noreferrer" className="text-sm text-emerald-600 hover:text-emerald-700">
+                        {language === 'ar' ? 'عرض على الخريطة' : 'View on map'}
+                      </a>
+                    ) : null}
                   </div>
                 </div>
 
@@ -175,9 +180,9 @@ export default function Contact() {
                   <div>
                     <h3 className="font-semibold text-slate-900 dark:text-white mb-1">{t('workingHours')}</h3>
                     <p className="text-slate-600 dark:text-slate-400">
-                      {t('satThu')}: 9 {dir === 'ar' ? 'ص' : 'AM'} - 5 {dir === 'ar' ? 'م' : 'PM'}
+                      {localized(settings, 'working_hours', language)}
                     </p>
-                    <p className="text-sm text-slate-500 dark:text-slate-500">{t('friClosed')}</p>
+                    <p className="text-sm text-slate-500 dark:text-slate-500">{localized(settings, 'working_hours_note', language)}</p>
                   </div>
                 </div>
               </div>
@@ -195,15 +200,18 @@ export default function Contact() {
                 <MessageCircle className="h-5 w-5" />
                 {t('contactWhatsApp')}
               </button>
-              <a
-                href="https://www.facebook.com/share/1FPbbgPCRq/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-3 w-full bg-blue-600 text-white py-3 px-4 rounded-lg hover:bg-blue-700 transition flex items-center justify-center gap-2 font-medium"
-              >
-                <Facebook className="h-5 w-5" />
-                Facebook
-              </a>
+              {socialLinks.map((s) => (
+                <a
+                  key={s.id}
+                  href={s.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`mt-3 w-full ${BUTTON_COLORS[String(s.platform || '').toLowerCase()] || 'bg-slate-700 hover:bg-slate-800'} text-white py-3 px-4 rounded-lg transition flex items-center justify-center gap-2 font-medium`}
+                >
+                  <SocialIcon platform={s.platform} className="h-5 w-5" />
+                  {s.label || s.platform}
+                </a>
+              ))}
             </div>
           </div>
 

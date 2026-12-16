@@ -3,10 +3,12 @@ import { Link } from 'react-router-dom'
 import { MessageCircle, Search, Filter, Package, ArrowRight } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useLanguage } from '../contexts/useLanguage'
+import { useSiteData, whatsappLink } from '../lib/siteData'
 import productsPicture from '../assits/products.png?format=avif;webp&width=480;768;1024;1440&as=picture'
 
 export default function Products() {
   const { t, dir, language } = useLanguage()
+  const { settings } = useSiteData()
   const [products, setProducts] = useState([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
@@ -127,7 +129,7 @@ export default function Products() {
       ? `مرحباً، أود الاستفسار عن المنتج: ${product.name_ar || product.name}`
       : `Hello, I would like to inquire about the product: ${product.name}`
     
-    window.open(`https://wa.me/201104620984?text=${encodeURIComponent(message)}`, '_blank')
+    window.open(whatsappLink(settings, message), '_blank')
   }
 
   const filteredProducts = products.filter(product => {

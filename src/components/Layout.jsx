@@ -1,10 +1,12 @@
 import { Link, Outlet, useLocation } from 'react-router-dom'
-import { Menu, X, Phone, Mail, MapPin, Globe, Sun, Moon, Home, Briefcase, Info, Package, MessageCircle, Facebook } from 'lucide-react'
+import { Menu, X, Phone, Mail, MapPin, Globe, Sun, Moon, Home, Briefcase, Info, Package, MessageCircle } from 'lucide-react'
 import { useState, useEffect } from 'react'
 import { useLanguage } from '../contexts/useLanguage'
 import { useTheme } from '../contexts/useTheme'
 import logoPicture from '../assits/logo.png?format=avif;webp&width=96;168;320&as=picture'
 import { trackPageView } from '../lib/analytics'
+import { useSiteData, localized, whatsappLink } from '../lib/siteData'
+import SocialIcon from './SocialIcon'
 
 export default function Layout() {
   const [open, setOpen] = useState(false)
@@ -17,9 +19,9 @@ export default function Layout() {
     setTimeout(() => setOpen(false), 0)
     trackPageView(location.pathname)
   }, [location.pathname])
-  const phone = '201104620984'
-  const message = language === 'ar' ? 'مرحباً، أود الاستفسار عن خدماتكم' : 'Hello, I would like to inquire about your services'
-  const whatsappUrl = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`
+  const { settings, socialLinks } = useSiteData()
+  const message = localized(settings, 'whatsapp_message', language)
+  const whatsappUrl = whatsappLink(settings, message)
   useEffect(() => {
     const titles = {
       '/': language === 'ar' ? 'الرئيسية' : 'Home',
@@ -156,16 +158,19 @@ export default function Layout() {
                 <span className="font-medium text-slate-900 dark:text-white">{item.label}</span>
               </Link>
             ))}
-            <a
-              href="https://www.facebook.com/share/1FPbbgPCRq/"
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => setOpen(false)}
-              className={`w-full flex items-center gap-3 py-3 px-4 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 transition ${dir === 'rtl' ? 'flex-row-reverse' : ''}`}
-            >
-              <Facebook className="h-5 w-5 text-blue-600" />
-              <span className="font-medium text-slate-900 dark:text-white">Facebook</span>
-            </a>
+            {socialLinks.map((s) => (
+              <a
+                key={s.id}
+                href={s.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setOpen(false)}
+                className={`w-full flex items-center gap-3 py-3 px-4 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 transition ${dir === 'rtl' ? 'flex-row-reverse' : ''}`}
+              >
+                <SocialIcon platform={s.platform} className="h-5 w-5" colored />
+                <span className="font-medium text-slate-900 dark:text-white">{s.label || s.platform}</span>
+              </a>
+            ))}
           </div>
         </nav>
       </div>
@@ -216,25 +221,28 @@ export default function Layout() {
             <div className="space-y-2 text-xs sm:text-sm">
               <div className={`flex items-center ${rowClass} gap-2`}>
                 <Phone className="h-4 w-4 text-emerald-400 flex-shrink-0" />
-                <span>01104620984</span>
+                <span dir="ltr">{settings.phone}</span>
               </div>
               <div className={`flex items-center ${rowClass} gap-2`}>
                 <Mail className="h-4 w-4 text-emerald-400 flex-shrink-0" />
-                <span className="break-all">sales@orchidchemi.com</span>
+                <span className="break-all">{settings.email}</span>
               </div>
               <div className={`flex items-center ${rowClass} gap-2`}>
                 <MapPin className="h-4 w-4 text-emerald-400 flex-shrink-0" />
-                <span>1 شارع الجوت، القاهرة</span>
+                <span>{localized(settings, 'footer_address', language)}</span>
               </div>
-              <a 
-                href="https://www.facebook.com/share/1FPbbgPCRq/" 
-                target="_blank" 
-                rel="noopener noreferrer"
-                className={`flex items-center ${rowClass} gap-2 hover:text-emerald-400 transition`}
-              >
-                <Facebook className="h-4 w-4" />
-                <span>Facebook</span>
-              </a>
+              {socialLinks.map((s) => (
+                <a
+                  key={s.id}
+                  href={s.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`flex items-center ${rowClass} gap-2 hover:text-emerald-400 transition`}
+                >
+                  <SocialIcon platform={s.platform} className="h-4 w-4" />
+                  <span>{s.label || s.platform}</span>
+                </a>
+              ))}
             </div>
           </div>
 
@@ -245,15 +253,18 @@ export default function Layout() {
               <Link to="/about" className="block hover:text-emerald-400 transition">{t('about')}</Link>
               <Link to="/products" className="block hover:text-emerald-400 transition">{t('products')}</Link>
               <Link to="/contact" className="block hover:text-emerald-400 transition">{t('contact')}</Link>
-              <a 
-                href="https://www.facebook.com/share/1FPbbgPCRq/" 
-                target="_blank" 
-                rel="noopener noreferrer"
-                className="flex items-center gap-2 hover:text-emerald-400 transition"
-              >
-                <Facebook className="h-4 w-4" />
-                <span>Facebook</span>
-              </a>
+              {socialLinks.map((s) => (
+                <a
+                  key={s.id}
+                  href={s.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2 hover:text-emerald-400 transition"
+                >
+                  <SocialIcon platform={s.platform} className="h-4 w-4" />
+                  <span>{s.label || s.platform}</span>
+                </a>
+              ))}
             </div>
           </div>
         </div>

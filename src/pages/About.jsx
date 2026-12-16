@@ -1,9 +1,11 @@
 import { FlaskConical, Award, Users, Calendar, MessageCircle } from 'lucide-react'
 import { useLanguage } from '../contexts/useLanguage'
+import { useSiteData, whatsappLink } from '../lib/siteData'
 import whoUsPicture from '../assits/who_us.png?format=avif;webp&width=480;768;1024;1440&as=picture'
 
 export default function About() {
   const { t, dir, language } = useLanguage()
+  const { settings } = useSiteData()
   const milestones = [
     { 
       year: '2000', 
@@ -78,7 +80,7 @@ export default function About() {
       ? `مرحباً، أود التحدث مع خبيركم حول مشروعي. هل يمكنكم المساعدة؟`
       : `Hello, I would like to speak with your expert about my project. Can you help?`
     
-    window.open(`https://wa.me/201104620984?text=${encodeURIComponent(message)}`, '_blank')
+    window.open(whatsappLink(settings, message), '_blank')
   }
 
   return (

@@ -1,12 +1,15 @@
 import { useParams, Link } from 'react-router-dom'
 import { useEffect, useState } from 'react'
-import { ChevronLeft, MessageCircle, Package, Facebook } from 'lucide-react'
+import { ChevronLeft, MessageCircle, Package } from 'lucide-react'
 import { Swiper, SwiperSlide } from 'swiper/react'
 import { Pagination, Navigation } from 'swiper/modules'
 import 'swiper/css'
 import 'swiper/css/pagination'
 import 'swiper/css/navigation'
 import { useLanguage } from '../contexts/useLanguage'
+import { useSiteData, whatsappLink } from '../lib/siteData'
+import SocialIcon from '../components/SocialIcon'
+import { BUTTON_COLORS } from '../lib/socialStyles'
 import { useCallback } from 'react'
 import { supabase } from '../lib/supabase'
 import { trackProductView } from '../lib/analytics'
@@ -56,6 +59,7 @@ const fallbackProducts = [
 export default function ProductDetail() {
   const { id } = useParams()
   const { t, language } = useLanguage()
+  const { settings, socialLinks } = useSiteData()
   const [product, setProduct] = useState(null)
   const [loading, setLoading] = useState(true)
   const [productImageUrls, setProductImageUrls] = useState([])
@@ -137,7 +141,7 @@ export default function ProductDetail() {
       ? `مرحباً، أود الاستفسار عن المنتج: ${product?.name_ar || product?.name}`
       : `Hello, I would like to inquire about the product: ${product?.name}`
     
-    window.open(`https://wa.me/201104620984?text=${encodeURIComponent(message)}`, '_blank')
+    window.open(whatsappLink(settings, message), '_blank')
   }
 
   useEffect(() => {
@@ -440,15 +444,18 @@ export default function ProductDetail() {
                 <MessageCircle className="h-5 w-5" />
                 {t('inquiryWhatsApp')}
               </button>
-              <a
-                href="https://www.facebook.com/share/1FPbbgPCRq/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-3 w-full bg-blue-600 text-white py-3 px-4 rounded-lg hover:bg-blue-700 transition flex items-center justify-center gap-2 font-medium"
-              >
-                <Facebook className="h-5 w-5" />
-                Facebook
-              </a>
+              {socialLinks.map((s) => (
+                <a
+                  key={s.id}
+                  href={s.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`mt-3 w-full ${BUTTON_COLORS[String(s.platform || '').toLowerCase()] || 'bg-slate-700 hover:bg-slate-800'} text-white py-3 px-4 rounded-lg transition flex items-center justify-center gap-2 font-medium`}
+                >
+                  <SocialIcon platform={s.platform} className="h-5 w-5" />
+                  {s.label || s.platform}
+                </a>
+              ))}
             </div>
           </div>
 

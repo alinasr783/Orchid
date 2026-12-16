@@ -1,13 +1,16 @@
 import { useParams, Link } from 'react-router-dom'
 import { useEffect, useState } from 'react'
-import { ChevronLeft, MessageCircle, Wrench } from 'lucide-react'
+import { ChevronLeft, MessageCircle, Wrench, CheckCircle } from 'lucide-react'
 import { useLanguage } from '../contexts/useLanguage'
 import { useCallback } from 'react'
 import { supabase } from '../lib/supabase'
+import { useSiteData, whatsappLink } from '../lib/siteData'
+import { serviceIcon } from '../lib/serviceIcons'
 
 export default function ServiceDetail() {
   const { id } = useParams()
   const { t, dir, language } = useLanguage()
+  const { settings } = useSiteData()
   const [service, setService] = useState(null)
   const [loading, setLoading] = useState(true)
 
@@ -17,7 +20,7 @@ export default function ServiceDetail() {
       const { data, error } = await supabase
         .from('services')
         .select('*')
-        .eq('id', id)
+        .eq(/^\d+$/.test(String(id)) ? 'id' : 'slug', id)
         .single()
 
       if (error) throw error
@@ -38,10 +41,10 @@ export default function ServiceDetail() {
 
   const handleWhatsAppClick = () => {
     const message = dir === 'ar' 
-      ? `مرحباً، أود طلب الخدمة: ${service?.name_ar || service?.name}`
-      : `Hello, I would like to order the service: ${service?.name}`
+      ? `مرحباً، أود طلب الخدمة: ${service?.title_ar || service?.title_en}`
+      : `Hello, I would like to order the service: ${service?.title_en || service?.title_ar}`
     
-    window.open(`https://wa.me/201104620984?text=${encodeURIComponent(message)}`, '_blank')
+    window.open(whatsappLink(settings, message), '_blank')
   }
 
   const handleCustomServiceClick = () => {
@@ -49,7 +52,7 @@ export default function ServiceDetail() {
       ? `مرحباً، أحتاج إلى خدمة مخصصة. هل يمكنكم المساعدة؟`
       : `Hello, I need a custom service. Can you help?`
     
-    window.open(`https://wa.me/201104620984?text=${encodeURIComponent(message)}`, '_blank')
+    window.open(whatsappLink(settings, message), '_blank')
   }
 
   if (loading) {
@@ -77,6 +80,10 @@ export default function ServiceDetail() {
     )
   }
 
+  const ServiceIcon = serviceIcon(service.icon)
+  const features = (language === 'ar' ? service.features_ar : service.features_en) || []
+  const details = language === 'ar' ? service.details_ar || service.details_en : service.details_en || service.details_ar
+
   return (
     <div className="min-h-screen bg-slate-50 py-8">
       <div className="max-w-4xl mx-auto px-6">
@@ -94,20 +101,34 @@ export default function ServiceDetail() {
             <div className="grid md:grid-cols-2 gap-8">
               {/* Service Icon */}
               <div className="space-y-4">
-                <div className="aspect-square bg-slate-100 rounded-lg flex items-center justify-center">
-                  <Wrench className="h-24 w-24 text-slate-400" />
-                </div>
+                {service.image_url ? (
+                  <img src={service.image_url} alt={service.title_en || ''} className="aspect-square w-full object-cover rounded-lg" />
+                ) : (
+                  <div className="aspect-square bg-slate-100 rounded-lg flex items-center justify-center">
+                    <ServiceIcon className="h-24 w-24 text-emerald-500" />
+                  </div>
+                )}
               </div>
 
               {/* Service Details */}
               <div className="space-y-6">
                 <div>
                   <h1 className="text-3xl font-bold text-slate-900 mb-2">
-                    {language === 'ar' ? service.name_ar : service.name}
+                    {language === 'ar' ? service.title_ar || service.title_en : service.title_en || service.title_ar}
                   </h1>
                   <p className="text-slate-600">
-                    {language === 'ar' ? service.description_ar : service.description}
+                    {language === 'ar' ? service.description_ar || service.description_en : service.description_en || service.description_ar}
                   </p>
+                  {features.length > 0 && (
+                    <ul className="mt-4 space-y-2">
+                      {features.map((f, i) => (
+                        <li key={i} className="flex items-center gap-2 text-sm text-slate-700">
+                          <CheckCircle className="h-4 w-4 text-emerald-500 flex-shrink-0" />
+                          <span>{f}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
 
                 <div className="space-y-4">
@@ -132,13 +153,13 @@ export default function ServiceDetail() {
           </div>
 
           {/* Additional Information */}
-          {service.details && (
+          {details && (
             <div className="border-t border-slate-200 p-8">
               <h2 className="text-xl font-semibold text-slate-900 mb-4">
-                {dir === 'ar' ? 'تفاصيل الخدمة' : 'Service Details'}
+                {language === 'ar' ? 'تفاصيل الخدمة' : 'Service Details'}
               </h2>
               <div className="prose prose-slate max-w-none">
-                <p className="text-slate-600">{service.details}</p>
+                <p className="text-slate-600 whitespace-pre-line">{details}</p>
               </div>
             </div>
           )}
